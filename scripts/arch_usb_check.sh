@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+S=/mnt/a/LinuxRMX3630/scripts/arch_rssh.sh
+bash "$S" 'echo == gadget; ls -R /sys/kernel/config/usb_gadget 2>&1 | head -60; echo == udc; ls /sys/class/udc/ 2>&1; echo == funcs; ls /sys/kernel/config/usb_gadget/*/functions 2>&1; ls /sys/kernel/config/usb_gadget/*/configs/*/ 2>&1; echo == gadget-scripts; grep -rln "usb_gadget\|configfs\|rndis" /usr/local/sbin /etc/systemd/system /usr/lib/systemd/system 2>/dev/null | head -20; echo == ffs; ls /dev/ffs* /dev/mtp* 2>&1; echo == modules; lsmod | grep -i -E "usb_f|libcomposite|mtp|f_fs" ; echo == kernel-cfg; zcat /proc/config.gz 2>/dev/null | grep -i -E "USB_CONFIGFS|USB_F_MTP|USB_F_FS|USB_F_RNDIS|USB_GADGET" | head -30' 2>&1

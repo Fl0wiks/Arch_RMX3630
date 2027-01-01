@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+S=/mnt/a/LinuxRMX3630/scripts/arch_rssh.sh
+bash "$S" 'echo == grep; grep -rln "usb_gadget\|gadget/rmx3630\|rndis.usb0\|dummy_udc" /usr/local /etc /root 2>/dev/null | head -20; echo == systemd; systemctl list-units --type=service --no-pager 2>&1 | head -60; echo == units; ls /etc/systemd/system/ /usr/lib/systemd/system/ 2>/dev/null | grep -i -E "usb|gadget|rndis|adb" ; echo == cfg; zcat /proc/config.gz | grep -E "CONFIG_USB_CONFIGFS_F_FS|CONFIG_USB_F_FS|CONFIG_USB_CONFIGFS_F_MTP|CONFIG_USB_CONFIGFS_F_HID|CONFIG_USB_CONFIGFS_ACM" ; echo == ip-usb; cat /sys/class/net/usb0/address; echo == gadget-udc; cat /sys/kernel/config/usb_gadget/rmx3630/UDC' 2>&1
