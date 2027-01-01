@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+R="bash /mnt/a/LinuxRMX3630/scripts/arch_rssh.sh"
+$R 'echo ---svc-state---; systemctl is-active rmx3630-wifi; systemctl show rmx3630-wifi -p ActiveState,SubState,NRestarts,ExecMainStatus; echo ---wmt-log---; cat /run/rmx3630-wmt-launcher.log 2>&1; echo ---klog-wlan---; journalctl -b -k --no-pager 2>&1 | grep -iE "wlan|wmt|consys|wifi|connfem|hif" | tail -60; echo ---try-up---; ip link set wlan0 up 2>&1; sleep 1; ip -br link show wlan0; echo ---iw---; iw dev wlan0 info 2>&1; echo ---scan---; timeout 5 iw dev wlan0 scan 2>&1 | head -20; echo ---nm-log---; journalctl -b -u NetworkManager --no-pager 2>&1 | grep -iE "wlan|wifi|rfkill|firmware" | tail -20'
