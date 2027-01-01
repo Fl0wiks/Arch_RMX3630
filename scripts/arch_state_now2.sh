@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+S=/mnt/a/LinuxRMX3630/scripts/arch_rssh.sh
+bash "$S" 'echo == ip; ip -br link; echo == wlan0; ls -l /sys/class/net/; echo == svc; systemctl is-active rmx3630-wifi; echo == nm; nmcli device status 2>&1; echo == udisks; systemctl is-active udisks2 2>&1; pacman -Q udisks2 2>&1; echo == lsblk-small; lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTLABEL,MOUNTPOINT 2>&1 | head -40; echo == gvfs; ps aux | grep -i -E "gvfs|udisks|nautilus" | grep -v grep | head -10; echo == cfg; ls -la /etc/wifi /odm/etc/wifi /vendor/firmware 2>&1 | head -60; echo == fwpath; cat /proc/cmdline; echo == udev; ls /etc/udev/rules.d/ 2>&1' 2>&1 | head -150

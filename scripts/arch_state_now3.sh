@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+S=/mnt/a/LinuxRMX3630/scripts/arch_rssh.sh
+bash "$S" 'echo == lsmod; lsmod | grep -E "wlan|wmt|conn|btif|mddp|cfg80211"; echo == svc; systemctl status rmx3630-wifi --no-pager -l 2>&1 | head -25; echo == journal; journalctl -b -k --no-pager -o short-precise 2>/dev/null | grep -i -E "wlan|wmt|wifi|consys" | tail -60; echo == netdev; cat /sys/class/net/wlan0/operstate; cat /sys/class/net/wlan0/carrier 2>&1; cat /sys/class/net/wlan0/address; echo == fw; ls -la /vendor/firmware/ 2>&1; ls -la /lib/firmware/ 2>&1 | head -20; echo == wifidir; ls -la /etc/wifi /odm/etc/wifi 2>&1' 2>&1 | tail -130

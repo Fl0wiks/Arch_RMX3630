@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+R="bash /mnt/a/LinuxRMX3630/scripts/arch_rssh.sh"
+$R 'mkdir -p /usr/share/alsa/ucm2/platform-soc_sound && cp /usr/share/alsa/ucm2/mt6789mt6366/mt6789mt6366.conf /usr/share/alsa/ucm2/platform-soc_sound/platform-soc_sound.conf && cat /usr/share/alsa/ucm2/platform-soc_sound/platform-soc_sound.conf; echo ---restart-pulse---; runuser -u user -- env XDG_RUNTIME_DIR=/run/user/10000 systemctl --user restart pulseaudio 2>&1 || true; sleep 3; runuser -u user -- env XDG_RUNTIME_DIR=/run/user/10000 pactl list short cards 2>&1; runuser -u user -- env XDG_RUNTIME_DIR=/run/user/10000 pactl list short sinks 2>&1; echo ---sink-log---; tail -5 /run/rmx3630-pulse-sink.log 2>&1'
