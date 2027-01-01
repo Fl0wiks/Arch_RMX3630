@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+base="$HOME/rmx3630-arch/work"
+ap="$base/askpass.sh"
+export SSH_ASKPASS="$ap" SSH_ASKPASS_REQUIRE=force DISPLAY=:0
+SSH="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=8 -o LogLevel=ERROR -o PreferredAuthentications=password -o PubkeyAuthentication=no"
+$SSH root@192.168.0.105 'echo == runtime; ls -la /run/user/10000/; echo == ps; ps -eo pid,user,args | grep -E "phosh|phoc|dbus|nautilus|gvfs|udisks|squeek|nm-applet|pulse" | grep -v grep; echo == hostname; cat /etc/hostname; echo == desktop; ls /usr/share/applications/ | grep -i -E "console|nautilus|files|org.gnome"; echo == desktop-file; grep -E "^(Name|Exec|NoDisplay|TryExec)" /usr/share/applications/org.gnome.Console.desktop; echo == bookmarks; ls -la /home/user/.config/gtk-3.0 /home/user/.config/gtk-4.0 2>&1; cat /home/user/.config/gtk-3.0/bookmarks 2>&1; echo == strings; strings /usr/bin/nautilus | grep -i "bookmarks" | head -10; echo == libs-perm; ls -l /usr/lib/libgtop-2.0.so* /usr/lib/libvte-2.91-gtk4.so* /usr/lib/libsimdutf.so* /usr/bin/fastbase64.coreutils 2>&1; echo == regdb; ls -la /usr/lib/firmware/ 2>&1; echo == journal-reg; journalctl -b -k --no-pager 2>/dev/null | grep -i -E "regulatory|wifi_sigma|wifi\.cfg|txpowerctrl" | head -10' 2>&1
