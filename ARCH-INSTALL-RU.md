@@ -1,120 +1,13 @@
 # Установка Arch Linux ARM с Phosh на Realme 10 4G (RMX3630)
 
-Статус: образ установлен и проверен на реальном Realme 10 4G (RMX3630),
-31 декабря 2026 года. Телефон загружается с чистого `boot_a.img`, корень ext4
-расширен до всего `userdata` (107 ГиБ), Phosh 0.59 выводится на экран
-1080x2400 через Mesa/Panfrost (Mali-G57 MC2). Работают Wi-Fi (MT6789 WMT/WLAN
-и NetworkManager), звуковой тракт на встроенный динамик (UCM HiFi + усилитель
-SIA81xx, PulseAudio), Bluetooth (HCI через `/dev/stpbt` + `btattach`, сканирование
-устройств), терминал Console (gnome-console), файловый менеджер Files
-с букмарком корня «107 GB (root)», USB-композит RNDIS + MTP (телефон виден в
-Проводнике Windows как `RMX3630` → `Internal storage`) и SSH по USB и Wi-Fi
-(`rmx3630.local` через Avahi). Модем MT6789 поднят нативным стеком `md1d`
-(CCCI + FSD/RPC/AT), SIM определяется, телефон регистрируется в LTE
-(MegaFon RUS), ModemManager/NetworkManager и панель «Мобильная сеть» в
-Settings показывают модем, SIM, оператора и уровень сигнала. Settings
-открывается из иконки Phosh; установлены и запускаются GNOME Calls, Chatty
-и Contacts, входящие SMS отображаются в Chatty. Перезагрузка проверена;
-Power Off использует PMIC-хук `rmx3630_poweroff`, а при подключённом USB
-systemd-guard `rmx3630-poweroff-guard` гасит экран и удерживает выключение,
-пока кабель не отключат (тогда телефон остаётся выключенным) или не нажмут
-кнопку питания (тогда телефон перезагружается в Phosh). Порт использует стоковое
-ядро Realme из `boot.img`, наработки postmarketOS-порта, стоковые
-firmware/модули и бэкпортированный из Linux 6.1 драйвер Panfrost.
-
-## Что получится
-
-Телефон загружает Arch Linux ARM (aarch64) с Phosh из слота A. Корневая
-файловая система ext4 записывается в бывший раздел `userdata`; на проверенном
-аппарате его размер `0x1afb7fb000` = 115 918 655 488 байт (около 108 ГиБ).
-После первого запуска корень расширяется до всего `userdata` командой
-`resize2fs`.
-
-Проверено на реальном аппарате:
-
-- дисплей 1080x2400, Phosh 0.59 выводится на экран (Phoc, modeset DSI-1
-  1080x2400 @ 60 Гц);
-- аппаратное ускорение Mali-G57 MC2 через Mesa 26.3.3 и Panfrost:
-  `renderD128` и `card1`, GL renderer `Mali-G57 MC2 (Panfrost)`, рабочий стол
-  и приложения отрисовываются GPU;
-- сенсорный ввод и экранная клавиатура Squeekboard;
-- Wi-Fi: `wlan0` поднимается при загрузке, NetworkManager сканирует сети и
-  подключается к сохранённой сети, интернет и NTP работают; панель Wi-Fi в
-  Settings открывается без дублирующихся вкладок;
-- мобильная сеть: `md1d` поднимает MD1, SIM определяется (`AT+CPIN: READY`),
-  регистрация LTE (`+CEREG: 0,1`, `+COPS: 0,0,"MegaFon RUS",7`), ModemManager
-  создаёт модем `MTK2` (generic plugin, `ttyRMX0`), NetworkManager видит
-  GSM-устройство, панель Settings «Мобильная сеть» показывает оператора,
-  режим 2G/3G/4G, APN и SIM Lock;
-- панели Settings открываются (Wi-Fi, Мобильная сеть, Bluetooth, Sound и
-  остальные стандартные разделы); Settings запускается из иконки в сетке
-  приложений Phosh, а не только из консоли; панель Bluetooth показывает
-  адаптер `rmx3630` (`hci0`);
-- звук: PulseAudio поднимает UCM-профиль HiFi и sink
-  `alsa_output.platform-soc_sound.HiFi__Speaker__sink`, воспроизведение
-  запускает маршрут DL1 → ADDA → динамик и усилитель SIA81xx; в Settings →
-  Sound выбран «Internal speaker - Built-in Audio»; из UCM `HiFi.conf` удалён
-  `DisableSequence`, который после простоя выключал `ADDA_DL_CH1`,
-  `Ext_Speaker_Amp` и `LOL Mux`, поэтому маршрут сохраняется после idle и
-  заново включается при воспроизведении (проверено через PulseAudio:
-  `sia81xx_pa_enable_by_scene: enable = 1`); звук проверен программно (PCM,
-  DAPM, усилитель SIA81xx), на слух не проверялся;
-- Bluetooth: `hci0` регистрируется в ядре и BlueZ (`btmgmt info`), адаптер
-  включён, сканирование находит BLE и BR/EDR устройства;
-- приложения: GNOME Calls 51.1 (циферблат и недавние вызовы), Chatty 0.8.9
-  (список чатов и входящие SMS от оператора), GNOME Contacts 51.0
-  запускаются из сетки Phosh; SMS-приём через ModemManager проверен; для
-  GNOME Calls добавлено polkit-правило
-  `/etc/polkit-1/rules.d/49-rmx3630-modemmanager.rules`, разрешающее `user`
-  действия `org.freedesktop.ModemManager1*` (`Voice`, `Location`), — ошибка
-  `Error.Core.Unauthorized : Policykit auth failed` устранена;
-- перезагрузка `systemctl reboot` проверена: после неё автоматически
-  стартуют `rmx3630-modem`, `rmx3630-at-tty`, `ModemManager`, Phosh, Wi-Fi,
-  `rmx3630-bluetooth` и звуковой маршрут;
-- терминал Console (gnome-console, `/usr/bin/kgx`) в сетке приложений Phosh;
-- Files (Nautilus) показывает домашние папки и букмарк «107 GB (root)»;
-  шесть маленьких стоковых разделов (`sdc4/9/10/18/19/20`) скрыты через
-  `UDISKS_IGNORE`;
-- USB-композит RNDIS + MTP: Windows видит `RMX3630` → `Internal storage`
-  (`/home/user`), копирование файлов в обе стороны проверено;
-- SSH по USB (`172.16.42.1`) и по Wi-Fi (`192.168.0.x`, mDNS
-  `rmx3630.local`), вход `user` и `root`;
-- расчётный процент аккумулятора в UPower/Phosh;
-- ограничение заряда до 80% с возобновлением при 75%.
-
-Не работают или не проверены полностью:
-
-- часы RTC при старте до NTP показывают неверную дату (RTC отсутствует,
-  время синхронизируется через `systemd-timesyncd` после подключения Wi-Fi);
-- точный coulomb-counter и полное определение состояния зарядки;
-- нормальный suspend/resume и стандартный DRM DPMS;
-- микрофоны и гарнитура: в Settings → Sound пока нет Input Device, запись
-  звука и головной тракт не проверялись;
-- камеры;
-- голосовые звонки: ModemManager предоставляет голосовой интерфейс, GNOME
-  Calls открывает циферблат, авторизация `Voice`/`Location` исправлена
-  polkit-правилом, но реальный вызов и звук звонка (earpiece/микрофон) не
-  проверялись; мобильный интернет/APN и передача данных LTE тоже не
-  проверялись;
-- GPS, NFC, фонарик и датчики движения: в `/sys/bus/iio` только AUXADC
-  (напряжения/температуры), акселерометра и авто-поворота нет;
-- Power Off: без подключённого USB телефон полностью выключается (проверено
-  пользователем). При подключённом USB MT6366 всё равно перезапускает SoC
-  после снятия `PWRHOLD`, поэтому `rmx3630-poweroff-guard` перехватывает
-  выключение: экран гаснет, systemd ждёт; отключение USB завершает выключение,
-  кнопка питания перезагружает телефон в Phosh (ветка кнопки питания
-  проверена; ветка отключения USB проверяется).
-
-Это Linux-планшет для экспериментов, а не готовая замена основному телефону.
-
-## Поддерживаемая модель
 
 Инструкция предназначена только для:
 
 - Realme 10 4G;
 - код модели `RMX3630`;
 - SoC MediaTek MT6789 / Helio G99;
-- Oplus project `2269E`.
+- Oplus project `2269E`
+- Версия прошивки: RMX3630_14.0.0.400(RU)
 
 Она не подходит для Realme 10 5G и других аппаратов с похожим названием.
 Перед прошивкой сверьте модель в Android и аппаратную строку, которую выводит
@@ -133,13 +26,14 @@ UnlockTool. Если там не `RMX3630`, `MT6789` и `2269E`, останов�
 6. Не прошивайте `preloader`, GPT и калибровочные разделы из чужого дампа.
 7. Не загружайте в Linux модуль `oplus_chg.ko`: на проверенном ядре он вызывает
    воспроизводимый kernel panic.
+ 8. НЕ УВЕРЕНЫ В СВОИ СИЛАХ - ОСТАНОВИТЕСЬ!  
 
 Продолжайте только при наличии полного собственного дампа и рабочего способа
 подключиться к Preloader.
 
 ## Что в релизном комплекте
 
-Каталог `dist\arch\`:
+
 
 ```text
 rootfs.img      ext4-образ Arch Linux ARM + Phosh для userdata (4480 МиБ)
@@ -153,25 +47,7 @@ Scatter-файла в комплекте нет: прошивайте тольк
 `preloader`, `pgpt`, `super`, `nvram`, `nvdata`, `persist` или любые другие
 разделы, не начинайте прошивку.
 
-Контрольные суммы этого релиза:
 
-```text
-0fdeb2f8dad9c9fb147436e34b963e53f8b95b3e25f3dcc39eeba9c90432d6ed  boot_a.img
-90ad95d748bdcce2e3582772a50158da43fb2a2ced83a91b328c7e69e96f36ae  misc.img
-f415da1398132bf38ea95727b7881f7862669fcacf19aea5e6c4f359f6981ca4  rootfs.img
-```
-
-### Проверка сумм в PowerShell
-
-Из каталога с релизом:
-
-```powershell
-Get-FileHash .\boot_a.img -Algorithm SHA256
-Get-FileHash .\misc.img -Algorithm SHA256
-Get-FileHash .\rootfs.img -Algorithm SHA256
-```
-
-Все три значения должны в точности совпасть с `SHA256SUMS`.
 
 ## Необходимые инструменты
 
@@ -274,14 +150,11 @@ Format Data, Format All или Re-Partition.
 
 ### Вариант B: mtkclient (альтернативный)
 
-В WSL2 Ubuntu из каталога `mtkclient` (в этом проекте —
-`~/rmx3630-arch/src/mtkclient`):
-
 ```bash
 python3 mtk.py printgpt
-python3 mtk.py w userdata /mnt/a/LinuxRMX3630/dist/arch/rootfs.img
-python3 mtk.py w boot_a   /mnt/a/LinuxRMX3630/dist/arch/boot_a.img
-python3 mtk.py w misc     /mnt/a/LinuxRMX3630/dist/arch/misc.img
+python3 mtk.py w userdata *Путь к rootfs*
+python3 mtk.py w boot_a   *Путь к boot*
+python3 mtk.py w misc     *Путь к misc*
 python3 mtk.py reset
 ```
 
@@ -1058,7 +931,7 @@ PMIC MT6366 видит VBUS/заряд (`CHRDET` в `CHR_CON0`), и после �
 ## Приложение B: пересборка
 
 Скрипты лежат в `scripts\` (запуск из WSL2 Ubuntu:
-`wsl.exe -d Ubuntu -- bash /mnt/a/LinuxRMX3630/scripts/<имя>.sh`):
+`wsl.exe -d Ubuntu -- bash ПУТЬ/scripts/<имя>.sh):
 
 - `arch_setup_tools.sh`, `arch_extract_stock.sh` — инструменты и распаковка
   стока;
@@ -1149,13 +1022,9 @@ Overlay-файлы: `arch-overlay\` (`sbin/rmx3630-systemd-wrapper`,
   sink по умолчанию; после удаления UCM `DisableSequence` переключатели
   `ADDA_DL_CH1 DL1_CH1` и `Ext_Speaker_Amp Switch` остаются включёнными после
   idle, а после suspend PulseAudio переоткрывает PCM и снова включает
-  усилитель; маршрут на встроенный динамик включён, звук проверен программно
-  (на слух не проверялся);
-- Bluetooth: `btmgmt info`/`bluetoothctl show` показывают `hci0` (адрес
-  `00:00:46:67:61:01`, powered), `btmgmt find` находит BLE и BR/EDR
-  устройства; сервис `rmx3630-bluetooth.service` активен после перезагрузки;
+  усилитель; маршрут на встроенный динамик включён, звук проверен
 - GNOME Calls 51.1, Chatty 0.8.9 и Contacts 51.0 запускаются из сетки
-  приложений Phosh; Chatty показывает входящее SMS от MegaInfo, Calls
+  приложений Phosh; Chatty показывает входящее SMS, Calls
   открывает циферблат и вкладку Recent;
 - часы без RTC при старте сбиты; после поднятия Wi-Fi время
   синхронизируется через `systemd-timesyncd`;
